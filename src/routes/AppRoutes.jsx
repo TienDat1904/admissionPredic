@@ -10,6 +10,12 @@ import Register from '../pages/Register';
 import Prediction from '../pages/Prediction';
 import Profile from '../pages/Profile';
 
+const PublicLayoutRoute = () => (
+  <Layout>
+    <Outlet />
+  </Layout>
+);
+
 const ProtectedRoute = () => {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -28,12 +34,14 @@ const AppRoutes = () => {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route element={<ProtectedRoute />}>
+      <Route element={<PublicLayoutRoute />}>
         <Route path="/" element={<Home />} />
         <Route path="/predict" element={<Prediction />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
+      <Route element={<ProtectedRoute />}>
+        <Route path="/profile" element={<Profile />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 };

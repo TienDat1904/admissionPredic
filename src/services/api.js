@@ -12,7 +12,12 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   const user = localStorage.getItem('user');
   if (user) {
-    config.headers.Authorization = `Bearer ${JSON.parse(user).id}`;
+    try {
+      const parsedUser = JSON.parse(user);
+      config.headers.Authorization = `Bearer ${parsedUser.id}`;
+    } catch (error) {
+      localStorage.removeItem('user');
+    }
   }
   return config;
 });

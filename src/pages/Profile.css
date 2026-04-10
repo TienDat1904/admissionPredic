@@ -18,7 +18,12 @@
 .user-email {
   font-size: 1.1rem;
   color: #666;
-  margin: 1rem 0;
+  margin: 0.5rem 0;
+}
+
+.user-meta {
+  color: #4b5563;
+  margin: 0.35rem 0;
 }
 
 .stats {

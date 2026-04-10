@@ -1,21 +1,18 @@
 import React, { useState } from 'react';
-import { NavLink, useNavigate, Link } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.jsx';
 import './Navbar.css';
 
 const Navbar = () => {
   const { user, logout } = useAuth();
-  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const handleLogout = () => {
     logout();
-    navigate('/login', { replace: true });
+    setMenuOpen(false);
   };
 
-  if (!user) return null;
-
-  const initials = user.name ? user.name.slice(0, 2).toUpperCase() : 'U';
+  const initials = user?.name ? user.name.slice(0, 2).toUpperCase() : 'U';
 
   const links = [
     { to: '/', label: 'Home', exact: true },
@@ -51,11 +48,20 @@ const Navbar = () => {
         </ul>
 
         <div className="nav-right">
-          <div className="nav-user">
-            <div className="nav-avatar">{initials}</div>
-            <span>{user.name}</span>
-          </div>
-          <button className="nav-logout" onClick={handleLogout}>Sign Out</button>
+          {user ? (
+            <>
+              <div className="nav-user">
+                <div className="nav-avatar">{initials}</div>
+                <span>{user.name}</span>
+              </div>
+              <button className="nav-logout" onClick={handleLogout}>Sign Out</button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className="nav-logout" onClick={() => setMenuOpen(false)}>Login</Link>
+              <Link to="/register" className="nav-logout" onClick={() => setMenuOpen(false)}>Register</Link>
+            </>
+          )}
         </div>
       </div>
     </nav>

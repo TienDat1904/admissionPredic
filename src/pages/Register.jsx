@@ -19,7 +19,7 @@ const Register = () => {
     if (!agreed) { setError('Please agree to Terms of Service'); return; }
     setIsLoading(true); setError('');
     try {
-      const success = await register(form.email, form.password);
+      const success = await register(form.email, form.password, form.username);
       if (success) navigate('/');
     } catch (err) {
       setError(err.message || 'Registration failed');
@@ -63,7 +63,7 @@ const Register = () => {
               <label className="form-label">Username</label>
               <div className="input-wrap">
                 <span className="input-icon">👤</span>
-                <input className="form-input" name="username" placeholder="johndoe" value={form.username} onChange={handleChange} />
+                <input className="form-input" name="username" placeholder="johndoe" value={form.username} onChange={handleChange} required />
               </div>
             </div>
             <div className="form-group">
