@@ -17,6 +17,7 @@ const Prediction = () => {
   const { user } = useAuth();
   const [formData, setFormData] = useState({ score: '', gpa: '', targetUniversity: '' });
   const [transcriptPreview, setTranscriptPreview] = useState('');
+  const [transcriptFile, setTranscriptFile] = useState(null);
   const {
     result,
     loading,
@@ -42,7 +43,12 @@ const Prediction = () => {
       return;
     }
 
-    makePrediction(parseFloat(formData.score), parseFloat(formData.gpa), formData.targetUniversity);
+    makePrediction(
+      parseFloat(formData.score),
+      parseFloat(formData.gpa),
+      formData.targetUniversity,
+      transcriptFile
+    );
   };
 
   const handleChange = (e) => {
@@ -51,12 +57,16 @@ const Prediction = () => {
 
   const handleTranscriptImageChange = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      setTranscriptFile(null);
+      return;
+    }
 
     if (transcriptPreview) {
       URL.revokeObjectURL(transcriptPreview);
     }
     setTranscriptPreview(URL.createObjectURL(file));
+    setTranscriptFile(file);
     const uploadResult = await uploadTranscriptFile(file);
     if (uploadResult?.transcriptScore) {
       setFormData((prev) => ({ ...prev, gpa: String(uploadResult.transcriptScore) }));
@@ -119,6 +129,7 @@ const Prediction = () => {
                 onClick={() => {
                   clearPrediction();
                   setTranscriptPreview('');
+                  setTranscriptFile(null);
                 }}
                 className="clear-btn"
               >
@@ -127,8 +138,8 @@ const Prediction = () => {
             )}
           </form>
           <div className="predict-info-box">
-            <strong>Data precision:</strong> probability uses your scores together with cutoff data loaded from the
-            university API.
+            <strong>Data precision:</strong> results come from the admission prediction API; university list and cutoffs
+            are loaded separately for context.
           </div>
         </Card>
 
@@ -138,11 +149,16 @@ const Prediction = () => {
               probability={result.probability}
               statusLabel={statusLabel}
               message={result.message}
+              strengths={result.strengths}
+              weaknesses={result.weaknesses}
             >
               <ProbabilityBar probability={result.probability} />
               <ResultStatus probability={result.probability} />
               <p className="result-detail">
-                Target: {result.targetUniversity} | Cutoff: {result.cutoffScore} | Required transcript: {result.requiredTranscriptScore}
+                Target: {result.targetUniversity}
+                {result.cutoffScore != null && ` | Cutoff: ${result.cutoffScore}`}
+                {result.requiredTranscriptScore != null &&
+                  ` | Required transcript: ${result.requiredTranscriptScore}`}
               </p>
             </ResultCard>
           ) : (

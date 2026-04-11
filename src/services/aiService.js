@@ -1,56 +1,51 @@
-import { fetchUniversities, uploadTranscriptImage } from './api.js';
+import { fetchUniversities, uploadTranscriptImage, postAdmissionPrediction } from './api.js';
 
-export { fetchUniversities, uploadTranscriptImage };
+export { fetchUniversities, uploadTranscriptImage, postAdmissionPrediction };
 
 export const uploadTranscript = uploadTranscriptImage;
 
-const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-const getProbabilityMessage = (probability, examScore, cutoffScore) => {
-  if (probability >= 70) {
-    return examScore >= cutoffScore
-      ? 'Strong profile and above cutoff score. Admission chance is high.'
-      : 'Your profile is very competitive. Admission chance is still high.';
-  }
-  if (probability >= 40) {
-    return 'You are close to the target. Improve exam/transcript score to boost admission probability.';
-  }
-  return 'Current profile is below target requirement. Consider backup options or improving scores.';
-};
-
 /**
- * Client-side admission estimate using scores from `fetchUniversities()`.
- * @param {{ score: number, gpa: number, targetUniversity: string }} data
- * @param {Array<{ name: string, cutoff_score: number | null, required_transcript_score: number | null }>} universitiesList
+ * @param {{ score: number, gpa: number, targetUniversity: string, file?: File | null }} data
+ * @param {Array<{ name: string }>} universitiesList
  */
 export async function predict(data, universitiesList) {
-  const { score, gpa, targetUniversity } = data;
-  const selectedUniversity = universitiesList.find((uni) => uni.name === targetUniversity);
+  const { score, gpa, targetUniversity, file } = data;
 
+  const selectedUniversity = universitiesList.find((uni) => uni.name === targetUniversity);
   if (!selectedUniversity) {
     throw new Error('Please select a valid university');
   }
-  const cutoff = selectedUniversity.cutoff_score;
-  const requiredTranscript = selectedUniversity.required_transcript_score;
-  if (cutoff == null || cutoff <= 0 || requiredTranscript == null || requiredTranscript <= 0) {
-    throw new Error('University cutoff or transcript requirement is missing from the API data');
+
+  if (Number.isNaN(score) || Number.isNaN(gpa)) {
+    throw new Error('Please enter valid numbers for exam and transcript scores');
   }
 
   if (score < 0 || score > 30 || gpa < 0 || gpa > 10) {
     throw new Error('Invalid input ranges');
   }
 
-  const scoreRatio = score / cutoff;
-  const transcriptRatio = gpa / requiredTranscript;
-  const weightedProbability = (scoreRatio * 0.7 + transcriptRatio * 0.3) * 100;
-  const probability = Math.round(clamp(weightedProbability, 5, 95));
-  const message = getProbabilityMessage(probability, score, cutoff);
+  const apiResponse = await postAdmissionPrediction(
+    {
+      universityName: targetUniversity,
+      examScore: score,
+      transcriptScore: gpa,
+    },
+    file ?? null
+  );
+
+  if (!Number.isFinite(apiResponse.percentage)) {
+    throw new Error('Invalid response from admission prediction service');
+  }
+
+  const probability = Math.round(apiResponse.percentage);
 
   return {
     probability,
-    message,
-    cutoffScore: cutoff,
-    requiredTranscriptScore: requiredTranscript,
+    message: apiResponse.feedback,
+    strengths: apiResponse.strengths,
+    weaknesses: apiResponse.weaknesses,
+    cutoffScore: selectedUniversity.cutoff_score,
+    requiredTranscriptScore: selectedUniversity.required_transcript_score,
   };
 }
 

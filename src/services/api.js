@@ -5,13 +5,16 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://192.168.100.23:808
 
 const api = axios.create({
   baseURL: BASE_URL.replace(/\/$/, ''),
-  timeout: 15000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
   },
 });
 
 api.interceptors.request.use((config) => {
+  if (config.data instanceof FormData) {
+    delete config.headers['Content-Type'];
+  }
   const user = localStorage.getItem('user');
   if (user) {
     try {
@@ -70,6 +73,33 @@ export async function fetchUniversities() {
  * Uploads a transcript image for score extraction (POST /transcript/extract).
  * Tweak the path or `FormData` field name to match your backend.
  */
+/**
+ * POST /admissin-predic — multipart: JSON part `data`, optional `file`.
+ * Spring @RequestPart("data") expects a JSON part (Blob with application/json).
+ *
+ * @param {{ universityName: string, examScore: number, transcriptScore: number }} payload
+ * @param {File | null | undefined} file
+ * @returns {Promise<{ percentage: number, feedback: string, strengths: string, weaknesses: string }>}
+ */
+export async function postAdmissionPrediction(payload, file) {
+  const formData = new FormData();
+  formData.append(
+    'data',
+    new Blob([JSON.stringify(payload)], { type: 'application/json' })
+  );
+  if (file instanceof File) {
+    formData.append('file', file);
+  }
+  const { data } = await api.post('/admissin-predic', formData);
+  const body = data?.data ?? data;
+  return {
+    percentage: Number(body?.percentage),
+    feedback: String(body?.feedback ?? ''),
+    strengths: String(body?.strengths ?? ''),
+    weaknesses: String(body?.weaknesses ?? ''),
+  };
+}
+
 export async function uploadTranscriptImage(file) {
   if (!file) {
     throw new Error('No transcript image selected');

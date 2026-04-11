@@ -47,11 +47,11 @@ export const usePredict = () => {
   );
 
   const makePrediction = useCallback(
-    async (score, gpa, targetUniversity) => {
+    async (score, gpa, targetUniversity, file = null) => {
       setLoading(true);
       setError('');
       try {
-        const prediction = await predict({ score, gpa, targetUniversity }, universities);
+        const prediction = await predict({ score, gpa, targetUniversity, file }, universities);
         setResult({
           ...prediction,
           score,
@@ -60,7 +60,9 @@ export const usePredict = () => {
           createdAt: new Date().toISOString(),
         });
       } catch (err) {
-        setError(err.message || 'Prediction failed');
+        const msg =
+          err.response?.data?.message || err.response?.data?.error || err.message || 'Prediction failed';
+        setError(typeof msg === 'string' ? msg : 'Prediction failed');
       } finally {
         setLoading(false);
       }
