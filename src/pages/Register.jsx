@@ -6,6 +6,7 @@ import './Auth.css';
 const Register = () => {
   const [form, setForm] = useState({ username: '', email: '', password: '', confirm: '' });
   const [showPass, setShowPass] = useState(false);
+  const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const { register, error, setError } = useAuth();
@@ -60,10 +61,18 @@ const Register = () => {
 
           <form onSubmit={handleSubmit}>
             <div className="form-group">
-              <label className="form-label">Username</label>
               <div className="input-wrap">
                 <span className="input-icon">👤</span>
-                <input className="form-input" name="username" placeholder="johndoe" value={form.username} onChange={handleChange} required />
+                <input
+                  className="form-input"
+                  name="username"
+                  placeholder="Choose a username"
+                  aria-label="Username"
+                  value={form.username}
+                  onChange={handleChange}
+                  autoComplete="username"
+                  required
+                />
               </div>
             </div>
             <div className="form-group">
@@ -85,7 +94,19 @@ const Register = () => {
               <label className="form-label">Confirm Password</label>
               <div className="input-wrap">
                 <span className="input-icon">🔐</span>
-                <input className="form-input" type="password" name="confirm" placeholder="••••••••" value={form.confirm} onChange={handleChange} required />
+                <input
+                  className="form-input"
+                  type={showConfirmPass ? 'text' : 'password'}
+                  name="confirm"
+                  placeholder="••••••••"
+                  value={form.confirm}
+                  onChange={handleChange}
+                  autoComplete="new-password"
+                  required
+                />
+                <button type="button" className="input-toggle" onClick={() => setShowConfirmPass(v => !v)} tabIndex={-1}>
+                  {showConfirmPass ? '🙈' : '👁'}
+                </button>
               </div>
             </div>
 

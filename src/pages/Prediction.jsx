@@ -17,7 +17,19 @@ const Prediction = () => {
   const { user } = useAuth();
   const [formData, setFormData] = useState({ score: '', gpa: '', targetUniversity: '' });
   const [transcriptPreview, setTranscriptPreview] = useState('');
-  const { result, loading, uploading, error, makePrediction, uploadTranscriptFile, clearPrediction, universities, universitiesMap } = usePredict();
+  const {
+    result,
+    loading,
+    uploading,
+    error,
+    makePrediction,
+    uploadTranscriptFile,
+    clearPrediction,
+    universities,
+    universitiesMap,
+    universitiesLoading,
+    universitiesError,
+  } = usePredict();
 
   const selectedUniversityData = universitiesMap[formData.targetUniversity];
 
@@ -80,7 +92,8 @@ const Prediction = () => {
       <div className="prediction-content">
         <Card className="form-card">
           <h3 className="panel-title">Academic Metrics</h3>
-          <ErrorMessage message={error} onClose={() => clearPrediction()} />
+          <ErrorMessage message={error || universitiesError} onClose={() => clearPrediction()} />
+          {universitiesLoading && <p className="uploading-note">Loading universities from server…</p>}
           <form onSubmit={handleSubmit}>
             <ScoreForm
               data={formData}
@@ -93,7 +106,7 @@ const Prediction = () => {
             />
             <button
               type="submit"
-              disabled={loading || uploading}
+              disabled={loading || uploading || universitiesLoading || universities.length === 0}
               className="predict-btn"
               title={!user ? 'Login required' : 'Predict admission probability'}
             >
@@ -114,7 +127,8 @@ const Prediction = () => {
             )}
           </form>
           <div className="predict-info-box">
-            <strong>Data precision:</strong> our mock model estimates probability from exam and transcript scores.
+            <strong>Data precision:</strong> probability uses your scores together with cutoff data loaded from the
+            university API.
           </div>
         </Card>
 
